@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ごみ分別ゲーム</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    background-color: #e0f7e0;
+    margin: 0;
+    padding: 20px;
+  }
+  h1 {
+    color: #2e7d32;
+    text-align: center;
+  }
+  #game-container {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+  #question-section, #plant-section {
+    flex: 1 1 400px;
+    max-width: 600px;
+    min-width: 300px;
+    margin: 10px;
+  }
+  #question {
+    font-size: 1.5em;
+    margin: 20px 0;
+  }
+  .answer-btn {
+    display: inline-block;
+    margin: 10px;
+    padding: 15px 30px;
+    font-size: 1.2em;
+    cursor: pointer;
+    border-radius: 10px;
+    border: none;
+    background-color: #a5d6a7;
+    transition: 0.3s;
+  }
+  .answer-btn:hover {
+    background-color: #81c784;
+  }
+  #info {
+    margin-top: 15px;
+    font-size: 1.2em;
+  }
+  #plant-container {
+    text-align: center;
+  }
+  #plant-img {
+    max-width: 100%;
+    height: auto;
+  }
+  #timer {
+    font-size: 1.5em;
+    margin-top: 10px;
+  }
+  #start-btn, #restart-btn {
+    padding: 15px 40px;
+    font-size: 1.5em;
+    background-color: #66bb6a;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 20px auto;
+    display: block;
+  }
+  #start-btn:hover, #restart-btn:hover {
+    background-color: #4caf50;
+  }
+</style>
+</head>
+<body>
+<h1>ごみ分別ゲーム</h1>
+<button id="start-btn">スタート</button>
+<div id="game-container" style="display:none;">
+  <div id="question-section">
+    <div id="timer">残り時間: 30秒</div>
+    <div id="question"></div>
+    <div>
+      <button class="answer-btn" data-type="燃えるごみ">燃えるごみ</button>
+      <button class="answer-btn" data-type="燃えないごみ">燃えないごみ</button>
+      <button class="answer-btn" data-type="資源ごみ">資源ごみ</button>
+    </div>
+    <div id="info"></div>
+  </div>
+  <div id="plant-section">
+    <div id="plant-container">
+      <img id="plant-img" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhpL5bdxMs4pHncMBVt9w6osfLYagXVuqus41pY8c4BJrfY4mdzEVsjn4yPvQpLQm8RTmSDdJSYwafo8iDOoEdkpSn_FRxJ235zBwL_j65vPgMsOQwc1MEf7dyCDXhpPlVQtTArnwrkJ4M/s800/flower_seichou1.png" alt="植物イラスト">
+    </div>
+  </div>
+</div>
+<button id="restart-btn" style="display:none;">もう一度遊ぶ</button>
+
+<script>
+// --- 質問リスト（前回の完全版のまま） ---
+const questions = [
+  { name: "紙くず", type: "燃えるごみ", info: "リサイクルできない紙は燃えるごみへ！" },
+  { name: "ペットボトル", type: "資源ごみ", info: "ラベルとキャップを外して洗って資源ごみ！" },
+  { name: "割れたお皿", type: "燃えないごみ", info: "新聞紙に包んで「キケン」「ワレモノ」と書こう！" },
+  { name: "乾電池", type: "燃えないごみ", info: "はじにテープを張って絶縁してね！燃えないごみ！" },
+  { name: "アルミホイル", type: "燃えないごみ", info: "汚れているときは燃えないごみへ！" },
+  { name: "スプレー缶", type: "燃えないごみ", info: "中身を使い切ってから穴を開けずに燃えないごみ！" },
+  { name: "包丁", type: "燃えないごみ", info: "新聞紙に包んで「キケン」と書いて燃えないごみ！" },
+  { name: "蛍光灯", type: "燃えないごみ", info: "割れないように注意して燃えないごみへ！" },
+  { name: "フライパン", type: "燃えないごみ", info: "金属製の調理器具は燃えないごみ！" },
+  { name: "ガラスの破片", type: "燃えないごみ", info: "新聞紙で包んで「キケン」と書こう！" },
+  { name: "段ボール", type: "資源ごみ", info: "たたんでひもでまとめて資源ごみへ！" },
+  { name: "鼻をかんだティッシュ", type: "燃えるごみ", info: "鼻をかんだティッシュは燃えるごみ！" },
+  { name: "空き缶", type: "資源ごみ", info: "軽くすすいでつぶして資源ごみへ！" },
+  { name: "卵の殻", type: "燃えるごみ", info: "生ごみとして燃えるごみへ！" },
+  { name: "雑誌", type: "資源ごみ", info: "ひもでまとめて資源ごみに出そう！" },
+  { name: "木の枝", type: "燃えるごみ", info: "細かく切って燃えるごみへ！" },
+  { name: "ノート", type: "資源ごみ", info: "紙のノートは資源ごみへ！" },
+  { name: "生ごみ", type: "燃えるごみ", info: "水をよく切って燃えるごみへ！" },
+  { name: "ポテチの袋", type: "燃えるごみ", info: "中身を軽く振って燃えるごみへ！" },
+  { name: "靴", type: "燃えるごみ", info: "革や布の靴は燃えるごみ！" },
+  { name: "封筒", type: "資源ごみ", info: "紙製の封筒は資源ごみへ！" },
+  { name: "アイスの棒", type: "燃えるごみ", info: "木の棒は燃えるごみ！" },
+  { name: "牛乳パック", type: "資源ごみ", info: "洗って開いて乾かして資源ごみへ！" },
+  { name: "輪ゴム", type: "燃えるごみ", info: "小さいゴム類は燃えるごみへ！" },
+  { name: "トイレットペーパーの芯", type: "資源ごみ", info: "紙なので資源ごみ！" },
+  { name: "割りばし", type: "燃えるごみ", info: "木なので燃えるごみ！" },
+  { name: "本", type: "資源ごみ", info: "紙の本は資源ごみ！" },
+  { name: "食品トレー", type: "資源ごみ", info: "きれいに洗ってリサイクルボックスに持ち込もう！" }
+];
+
+let shuffledQuestions = [];
+let currentQuestionIndex = 0;
+let score = 0;
+let timer;
+let timeLeft = 30;
+let plantStage = 0;
+const plantImages = [
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhpL5bdxMs4pHncMBVt9w6osfLYagXVuqus41pY8c4BJrfY4mdzEVsjn4yPvQpLQm8RTmSDdJSYwafo8iDOoEdkpSn_FRxJ235zBwL_j65vPgMsOQwc1MEf7dyCDXhpPlVQtTArnwrkJ4M/s800/flower_seichou1.png", // 種
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgnzO5DOZwBcyc1d_EBEmNe7s1E3nd0cjCjeaReiOYRj7kAexZcd733YGVW_FBYkeRikQD-JmULm9im2iDH9r4Hej7goyX6GbCP2xDLuiz-NUYKF189_hs8BnlrwxSXArp4dpgC_BIV7EM/s800/flower_seichou2.png", // 成長1
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiX8iuEApJSRgyXT9M1SZ3Qk9nxWR5vmnwZbmHoTuaF-2bHKhK_u1GUw2H9FYmhXk8sGqAVcXhz65QQE2wT4lP85PoAGo5prC7y9DkYoYt9cG77PolFhdMzxlVp_Ne_rBoepYmerVtWlC4/s800/flower_seichou3.png", // 成長2
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi5x-1STiQh0I4YMtzoACKUWv-i5z3rDhYOabsrYHktSQCm6oTIB99R747S_rKhWpIgNlRSweZgjf6BGE1z2Gk17aHtNCpKLfAHwk0tkU8zSzJWJWV_0G0gb8NFDaEwS45UNyAZJzroX8U/s800/flower_seichou4.png", // 成長3
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjlhJgAAcHj-dnyK49BeEZeF4NPJ9WBIUbXhfS42g2TahG_tYqQWjVYOtSr9QezNZtSg4pystvHdmkj8hvFaXqE1ea9HczB0nPkWjJB0d6dtsua0juTCmZL9zoWqwEnaUKfkzzY9p2DwS0/s800/flower_seichou5.png", // 成長4
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg6T0JXrkTi-TgRZUq0mzBhi9DqyIEGEh_T0R3cNxYbmtK5-E29xIMOSyBKDGJNEZ8RkgBfJdyGIKFMPVmNJ65if7wXy5q5MewB-fKgweW5DaOrnKV9UVaAY6z4oJYwRS_yBMPtHhLGK10/s800/flower_seichou6.png", // 成長5
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiWzZnzyaDgRaFS2BTdCCEOYctVP_HgfWc5YXFWY7BY81KBcL_ElcNFa9ixf0sqt9loYIG6TkyDLfS1CtywbfVXRGcJF6-N5ctF61VahD3rRy4a9PzhGUC0YPQE5Nzo554gau2zncaIXdI/s800/flower_seichou7.png", // 成長6
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjg_NvP4Hp_GuogE26gb-HxRZ-rKvYcOkxG1kBz_6MFNdt60mGNa8diQbwMOFGC6k-gp2zGS6h2xnUWStI_uLTXrMB4nB1iU7txiFS60sE2YoeC8rqrj-VfboL16_j6eHBkIXH7gVQMyX8/s800/flower_seichou8.png", // 成長7:満開
+  "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhPiZhOMS51IfetatTPqIWETWViiF41PsXoiPoR8kj89fKhNsYddbQqSN3nSPr5Jo7vhBoPvtvypry87Jag_-VKcmkKdeeWRfY7bKucv6mX5NfFRyUoijw1oljEyu3D6IKuJbiPnU8kdEk/s800/flower_seichou9.png"  // 枯れ
+];
+
+function shuffle(array) {
+  for (let i = array.length -1; i >0; i--){
+    const j = Math.floor(Math.random()* (i+1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+document.getElementById("start-btn").addEventListener("click", startGame);
+document.getElementById("restart-btn").addEventListener("click", startGame);
+
+function startGame() {
+  document.getElementById("start-btn").style.display = "none";
+  document.getElementById("restart-btn").style.display = "none";
+  document.getElementById("game-container").style.display = "flex";
+  shuffledQuestions = shuffle([...questions]);
+  currentQuestionIndex = 0;
+  score = 0;
+  timeLeft = 30;
+  plantStage = 0;
+  document.getElementById("plant-img").src = plantImages[0];
+  document.getElementById("timer").textContent = `残り時間: ${timeLeft}秒`;
+  showQuestion();
+  document.querySelectorAll(".answer-btn").forEach(btn => btn.disabled = false);
+  timer = setInterval(() => {
+    timeLeft--;
+    document.getElementById("timer").textContent = `残り時間: ${timeLeft}秒`;
+    if (timeLeft <=0){
+      endGame();
+    }
+  }, 1000);
+}
+
+function showQuestion() {
+  const q = shuffledQuestions[currentQuestionIndex];
+  document.getElementById("question").textContent = `これはどのごみ？: ${q.name}`;
+  document.getElementById("info").textContent = "";
+  document.body.style.backgroundColor = "#e0f7e0";
+}
+
+document.querySelectorAll(".answer-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const q = shuffledQuestions[currentQuestionIndex];
+    const selected = btn.dataset.type;
+    if (selected === q.type) {
+      document.getElementById("info").textContent = `せいかい！ ${q.info}`;
+      document.body.style.backgroundColor = "#a5d6a7";
+      score++;
+      if(plantStage < 7){
+        plantStage++;
+        document.getElementById("plant-img").src = plantImages[plantStage];
+      }
+      if(plantStage === 7){
+        endGame();
+        return;
+      }
+    } else {
+      document.getElementById("info").textContent = `ざんねん！ 正解は「${q.type}」です。 ${q.info}`;
+      document.body.style.backgroundColor = "#ef9a9a";
+      plantStage = 8;
+      document.getElementById("plant-img").src = plantImages[8];
+      endGame();
+      return;
+    }
+    currentQuestionIndex++;
+    if(currentQuestionIndex < shuffledQuestions.length){
+      setTimeout(showQuestion, 800);
+    } else {
+      endGame();
+    }
+  });
+});
+
+function endGame(){
+  clearInterval(timer);
+  document.querySelectorAll(".answer-btn").forEach(btn => btn.disabled = true);
+  let message = "";
+  if(plantStage === 7){
+    message = "正しい分別ありがとう！これからもよろしくね！";
+  } else if(plantStage < 7 && timeLeft <=0 && score <6){
+    message = "いっしょにきれいな地球をつくっていこう！";
+  } else if(plantStage === 8){
+    message = "またいっしょに正しい分別を学ぼうね！がんばろう！";
+  } else {
+    message = "ゲーム終了！";
+  }
+  document.getElementById("info").textContent = message + ` あなたは${score}問正解しました。`;
+  document.getElementById("restart-btn").style.display = "inline-block";
+}
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
